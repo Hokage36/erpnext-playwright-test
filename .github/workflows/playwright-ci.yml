@@ -7,6 +7,15 @@ on:
       - master
   pull_request:
   workflow_dispatch:
+    inputs:
+      test_path:
+        description: "Optional Playwright spec path, for example tests/selling/sales-order.spec.ts"
+        required: false
+        type: string
+      test_grep:
+        description: "Optional test title filter, for example creates sales order"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -57,7 +66,19 @@ jobs:
         run: npm run test:auth
 
       - name: Run Playwright suite
-        run: npm run test:ci
+        shell: bash
+        run: |
+          ARGS=(--project=chromium --workers=1)
+
+          if [ -n "${{ github.event.inputs.test_path }}" ]; then
+            ARGS+=("${{ github.event.inputs.test_path }}")
+          fi
+
+          if [ -n "${{ github.event.inputs.test_grep }}" ]; then
+            ARGS+=(--grep "${{ github.event.inputs.test_grep }}")
+          fi
+
+          npx playwright test "${ARGS[@]}"
 
       - name: Upload HTML report
         if: always()
